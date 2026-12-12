@@ -1,0 +1,6 @@
+{
+  "name": "StreakStudy",
+  "description": "Game học tập trắc nghiệm đa môn từ ảnh và file tài liệu với AI tự lọc câu hỏi, giữ chuỗi ngày học đồng bộ Google và xuất dữ liệu MySQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

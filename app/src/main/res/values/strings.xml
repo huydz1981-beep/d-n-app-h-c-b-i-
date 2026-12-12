@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">StreakStudy</string>
+    <string name="auth_headline">Học Mọi Môn Từ Tài Liệu &amp; Giữ Chuỗi</string>
+    <string name="auth_subtitle">Chụp ảnh đề bài, tải PDF tài liệu để AI lọc câu hỏi thành bài học trắc nghiệm nhanh mỗi ngày.</string>
+    <string name="auth_google_button">Đăng nhập với Google</string>
+    <string name="home_ai_studio_title">AI Quét Ảnh &amp; File Câu Hỏi</string>
+    <string name="home_ai_studio_subtitle">Tự lọc nhiễu, tách câu hỏi &amp; chia phần bài học</string>
+    <string name="quiz_next_question">Câu tiếp theo</string>
+    <string name="quiz_finish">Xem tổng kết</string>
+    <string name="export_mysql_button">Xuất file .sql (MySQL / HeidiSQL)</string>
+</resources>

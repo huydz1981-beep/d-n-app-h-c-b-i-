@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Lightweight authenticated user profile storing streak, XP, freeze shields, and daily lives. Passwords/credentials are managed securely by Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the dashboard."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Active consecutive learning days."
+        },
+        "longestStreak": {
+          "type": "integer",
+          "description": "Highest consecutive learning days achieved."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Cumulative experience points earned."
+        },
+        "freezeCount": {
+          "type": "integer",
+          "description": "Remaining streak freeze shields."
+        },
+        "lastCompletedDate": {
+          "type": "string",
+          "description": "Last local YYYY-MM-DD date a quiz was completed, or empty string."
+        },
+        "weeklyActiveDates": {
+          "type": "array",
+          "description": "Up to 7 recent YYYY-MM-DD dates with completed quizzes."
+        },
+        "questionsAnsweredCount": {
+          "type": "integer",
+          "description": "Total quiz questions answered."
+        },
+        "dailyLives": {
+          "type": "integer",
+          "description": "Remaining daily lives/points (0..10) for today; resets to 10 each new day."
+        },
+        "livesResetDate": {
+          "type": "string",
+          "description": "Local YYYY-MM-DD date when dailyLives was last initialized/updated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "currentStreak",
+        "longestStreak",
+        "totalXp",
+        "freezeCount",
+        "lastCompletedDate",
+        "weeklyActiveDates",
+        "questionsAnsweredCount",
+        "dailyLives",
+        "livesResetDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnomalyLog": {
+      "title": "AnomalyLog",
+      "description": "Server-side audit record of unusual user actions (abnormally fast quiz completion, zero-lives play attempt, >70% wrong life deduction, rapid AI scan bursts, mid-quiz abandonment).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "suspicious_fast_quiz",
+            "high_wrong_life_deducted",
+            "zero_lives_blocked",
+            "rapid_ai_scan_burst",
+            "early_quiz_abandon"
+          ],
+          "description": "Anomaly category."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Severity level of the unusual action."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable description of the detected unusual behavior."
+        },
+        "detectedDate": {
+          "type": "string",
+          "description": "Local YYYY-MM-DD date string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "eventType",
+        "severity",
+        "description",
+        "detectedDate",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Lightweight per-user account profile, streak, XP, and daily lives."
+    },
+    "/users/{userId}/anomalyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AnomalyLog" },
+      "description": "Append-only unusual activity audit logs stored on server."
+    }
+  }
+}

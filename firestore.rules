@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 36500 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 36500 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.freezeCount is int && data.freezeCount >= 0 && data.freezeCount <= 99 &&
+             data.lastCompletedDate is string && data.lastCompletedDate.size() <= 20 &&
+             data.weeklyActiveDates is list && data.weeklyActiveDates.size() <= 7 &&
+             (data.weeklyActiveDates.size() == 0 || (data.weeklyActiveDates[0] is string && data.weeklyActiveDates[0].size() <= 20)) &&
+             data.questionsAnsweredCount is int && data.questionsAnsweredCount >= 0 && data.questionsAnsweredCount <= 10000000 &&
+             (!('dailyLives' in data) || (data.dailyLives is int && data.dailyLives >= 0 && data.dailyLives <= 10)) &&
+             (!('livesResetDate' in data) || (data.livesResetDate is string && data.livesResetDate.size() <= 20)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnomalyLog(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.eventType in [
+               'suspicious_fast_quiz',
+               'high_wrong_life_deducted',
+               'zero_lives_blocked',
+               'rapid_ai_scan_burst',
+               'early_quiz_abandon'
+             ] &&
+             data.severity in ['low', 'medium', 'high'] &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 240 &&
+             data.detectedDate is string && data.detectedDate.size() >= 1 && data.detectedDate.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'currentStreak', 'longestStreak',
+                         'totalXp', 'freezeCount', 'lastCompletedDate',
+                         'weeklyActiveDates', 'questionsAnsweredCount',
+                         'dailyLives', 'livesResetDate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'currentStreak', 'longestStreak',
+                         'totalXp', 'freezeCount', 'lastCompletedDate',
+                         'weeklyActiveDates', 'questionsAnsweredCount',
+                         'dailyLives', 'livesResetDate', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Update streak, XP & daily lives after quiz
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentStreak', 'longestStreak', 'totalXp', 'freezeCount',
+                           'lastCompletedDate', 'weeklyActiveDates', 'questionsAnsweredCount',
+                           'dailyLives', 'livesResetDate', 'updatedAt'
+                         ]) ||
+                         // Action 2: Update display name
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /anomalyLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'eventType', 'severity', 'description',
+                           'detectedDate', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'eventType', 'severity', 'description',
+                           'detectedDate', 'createdAt'
+                         ]) &&
+                         isValidAnomalyLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+  }
+}
